@@ -41,6 +41,15 @@ public class PushServiceManager {
         SERVICE_TO_CLASS = serviceToClassBuilder.build();
     }
 
+    /**
+     * Triggers the static initializer so a broken push configuration (an unreadable service
+     * account file, an APNS key that is not a valid .p8) fails at startup instead of at the first
+     * push.
+     */
+    public static void initialize() {
+        LOGGER.info("configured push services: {}", SERVICE_TO_CLASS.keySet());
+    }
+
     public static PushService getPushServiceInstance(Service service) {
         final Class<? extends PushService> clazz = SERVICE_TO_CLASS.get(service);
         if (clazz == null) {

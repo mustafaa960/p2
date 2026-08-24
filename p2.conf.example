@@ -11,9 +11,15 @@
         "serviceAccountFile": "/etc/p2/service-account-file.json"
     },
     "apns": {
-        "certificate": "/etc/p2/apns_certificate.pem",
-        "privateKey": "/etc/p2/apns_privatekey.pem",
+        "key": "/etc/p2/AuthKey_ABCDE12345.p8",
+        "keyId": "ABCDE12345",
+        "teamId": "1A2B3C4D5E",
         "bundleId": "com.example.xmpp",
-        "sandbox": false
+        "sandbox": false,
+        "alertPush": true,
+        "modules": {
+            "monalProdiOS": "com.example.xmpp",
+            "monalProdCatalyst": "com.example.xmpp"
+        }
     }
 }

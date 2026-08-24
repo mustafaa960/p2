@@ -1,0 +1,23 @@
+{
+    "host": "127.0.0.1",
+    "port": 5180,
+    "jid": "notification.example.tld",
+    "sharedSecret": "MATCH-THE-EJABBERD-COMPONENT-PASSWORD",
+    "debug": false,
+    "dbUrl": "jdbc:mariadb://localhost:3306/p2?characterEncoding=utf8",
+    "dbUsername": "p2",
+    "dbPassword": "CHANGEME",
+    "apns": {
+        "key": "/opt/notification/AuthKey_XXXXXXXXXX.p8",
+        "keyId": "XXXXXXXXXX",
+        "teamId": "YOURTEAMID",
+        "alertPush": true,
+        "modules": {
+            "quicksyProdiOS": "your.bundle.id",
+            "quicksyProdiOS-sandbox": "your.bundle.id",
+            "quicksyProdCatalyst": "your.bundle.id",
+            "quicksyProdCatalyst-sandbox": "your.bundle.id",
+            "monalAlpha": "your.bundle.id"
+        }
+    }
+}

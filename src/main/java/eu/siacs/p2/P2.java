@@ -50,6 +50,10 @@ public class P2 {
 
         Security.insertProviderAt(Conscrypt.newProvider(), 1);
 
+        // fail fast on a broken FCM/APNS configuration; must run after Conscrypt is registered so
+        // the push services pick up the right security provider
+        PushServiceManager.initialize();
+
         final XmppSessionConfiguration.Builder builder = XmppSessionConfiguration.builder();
 
         builder.extensions(Extension.of(Notification.class));
@@ -69,7 +73,7 @@ public class P2 {
         externalComponent.addIQHandler(Command.class, PushController.commandHandler);
         externalComponent.addIQHandler(PubSub.class, PushController.pubsubHandler);
 
-        externalComponent.getManager(ServiceDiscoveryManager.class).setEnabled(false);
+        externalComponent.getManager(ServiceDiscoveryManager.class).setEnabled(true);
         externalComponent.disableFeature(Muc.NAMESPACE);
 
         connectAndKeepRetrying(externalComponent);

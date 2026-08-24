@@ -62,7 +62,7 @@ public class ClientCertificateKeyManager implements X509KeyManager {
 
     @Override
     public X509Certificate[] getCertificateChain(String alias) {
-        final String certificateFile = apnsConfiguration.certificate();
+        final String certificateFile = apnsConfiguration.certificate().orElse(null);
         if (Strings.isNullOrEmpty(certificateFile)) {
             LOGGER.error("No client certificate configured");
             return new X509Certificate[0];
@@ -89,7 +89,7 @@ public class ClientCertificateKeyManager implements X509KeyManager {
     public PrivateKey getPrivateKey(String s) {
         // openssl pkcs8 -topk8 -inform PEM -outform PEM -nocrypt -in
         // /home/daniel/Projects/letsencrypt.sh/certs/gultsch.de/privkey.pem -out privatekey.pem
-        final String privateKeyFile = apnsConfiguration.privateKey();
+        final String privateKeyFile = apnsConfiguration.privateKey().orElse(null);
         if (Strings.isNullOrEmpty(privateKeyFile)) {
             LOGGER.error(
                     "Unable to load private key for client certificate authentication. No key"

@@ -1,11 +1,16 @@
 package eu.siacs.p2.controller;
 
 import eu.siacs.p2.*;
+import eu.siacs.p2.apns.ApnsConfiguration;
+import eu.siacs.p2.apns.ApnsPushService;
+import eu.siacs.p2.apns.ApnsTopic;
 import eu.siacs.p2.persistance.TargetStore;
 import eu.siacs.p2.pojo.Service;
 import eu.siacs.p2.pojo.Target;
 import eu.siacs.p2.xmpp.extensions.push.Notification;
 import java.util.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import rocks.xmpp.addr.Jid;
 import rocks.xmpp.core.stanza.IQHandler;
 import rocks.xmpp.core.stanza.model.IQ;
@@ -16,6 +21,8 @@ import rocks.xmpp.extensions.pubsub.model.Item;
 import rocks.xmpp.extensions.pubsub.model.PubSub;
 
 public class PushController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(PushController.class);
 
     private static final String COMMAND_NODE_REGISTER_PREFIX = "register-push-";
     private static final String COMMAND_NODE_UNREGISTER_PREFIX = "unregister-push-";
@@ -43,10 +50,16 @@ public class PushController {
                     final DataForm publishOptions = pubSub.getPublishOptions();
                     final String secret =
                             publishOptions != null ? publishOptions.findValue("secret") : null;
+                    final String pushModule =
+                            publishOptions != null ? publishOptions.findValue("pushModule") : null;
                     final DataForm pushSummary = findPushSummary(publish);
                     final boolean hasLastMessageBody =
                             pushSummary != null
                                     && !isNullOrEmpty(pushSummary.findValue("last-message-body"));
+
+                    if (node != null && pushModule != null) {
+                        return directPush(iq, node, pushModule, hasLastMessageBody);
+                    }
 
                     if (node != null && secret != null && jid.isBareJid()) {
                         final Jid domain = Jid.ofDomain(jid.getDomain());
@@ -84,6 +97,52 @@ public class PushController {
                 }
                 return iq.createError(Condition.BAD_REQUEST);
             });
+
+    /**
+     * Monal and its forks never register with the app server. They enable push directly on the
+     * account server with the APNS device token as the node and name the app through a pushModule
+     * publish option. There is no shared secret in that flow, so such a push is only accepted from
+     * a server - a JID without a local part - and never from an individual account.
+     */
+    private static IQ directPush(
+            final IQ iq, final String token, final String pushModule, final boolean highPriority) {
+        final Jid from = iq.getFrom();
+        if (from == null || from.getLocal() != null || !from.isBareJid()) {
+            LOGGER.warn("ignoring direct push from {}; only servers may send those", from);
+            return iq.createError(Condition.FORBIDDEN);
+        }
+        final ApnsConfiguration apnsConfiguration =
+                P2.getConfiguration().apnsConfiguration().orElse(null);
+        if (apnsConfiguration == null) {
+            LOGGER.warn(
+                    "received a push for module={} but APNS has not been configured", pushModule);
+            return iq.createError(Condition.INTERNAL_SERVER_ERROR);
+        }
+        final ApnsTopic topic = apnsConfiguration.module(pushModule).orElse(null);
+        if (topic == null) {
+            LOGGER.warn(
+                    "no bundle id configured for pushModule={}; configured modules are {}. The name"
+                        + " has to match what the app sends, character for character",
+                    pushModule,
+                    apnsConfiguration.modules().keySet());
+            return iq.createError(Condition.ITEM_NOT_FOUND);
+        }
+        final ApnsPushService pushService;
+        try {
+            pushService = (ApnsPushService) PushServiceManager.getPushServiceInstance(Service.APNS);
+        } catch (final IllegalStateException e) {
+            LOGGER.error("unable to get APNS push service", e);
+            return iq.createError(Condition.INTERNAL_SERVER_ERROR);
+        }
+        try {
+            if (pushService.push(token, topic, highPriority)) {
+                return iq.createResult();
+            }
+            return iq.createError(Condition.RECIPIENT_UNAVAILABLE);
+        } catch (final TargetDeviceNotFoundException e) {
+            return iq.createError(Condition.ITEM_NOT_FOUND);
+        }
+    }
 
     private static DataForm findPushSummary(final PubSub.Publish publish) {
         final Item item = publish == null ? null : publish.getItem();

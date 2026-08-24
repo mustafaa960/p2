@@ -10,6 +10,7 @@ public interface ApnsHttpInterface {
     Call<Void> sendAlert(
             @Path("token") String token,
             @Header("apns-topic") String topic,
+            @Header("authorization") String authorization,
             @Body Notification notification);
 
     @Headers({"apns-push-type: background", "apns-priority: 5"})
@@ -17,5 +18,6 @@ public interface ApnsHttpInterface {
     Call<Void> sendBackground(
             @Path("token") String token,
             @Header("apns-topic") String topic,
+            @Header("authorization") String authorization,
             @Body Notification notification);
 }

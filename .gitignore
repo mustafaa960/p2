@@ -1,4 +1,17 @@
 .idea
-target/
 *.iml
 dependency-reduced-pom.xml
+
+# build output
+target/
+targetP2/
+target chat/
+
+# local configuration and credentials - never commit
+.env
+config.json
+p2.conf
+deploy/*.jar
+*.local.md
+*.p8
+*.pem
