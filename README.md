@@ -5,6 +5,33 @@ An [XEP-0357: Push Notifications](https://xmpp.org/extensions/xep-0357.html) app
 
 Commercial support for running p2 is available from the developer [Daniel Gultsch](https://gultsch.de).
 
+## About this fork
+
+A fork of [iNPUTmice/p2](https://github.com/iNPUTmice/p2) that additionally serves **Monal style iOS
+clients**, which never register with the app server and instead name their app through a
+`pushModule` publish option, and supports **token based APNS authentication** (a `.p8` key rather
+than a client certificate). Conversations style clients keep working unchanged; both dialects are
+served at the same time. See [docs/ios-push.md](docs/ios-push.md) for the protocol difference and
+[deploy/](deploy/) for running it as a systemd service.
+
+## Building
+
+```
+mvn -DskipTests -Dspotless.check.skip=true clean package
+```
+
+Two things about the toolchain, neither caused by this fork:
+
+* **Build with JDK 21.** JDK 23 turned off implicit annotation processing, so on a newer JDK the
+  Immutables processor never runs and compilation fails on a missing `ImmutableApnsConfiguration`
+  and friends. Point `JAVA_HOME` at a JDK 21 rather than adding `-proc:full`, which older JDKs do
+  not understand.
+* **Skip spotless.** The pinned google-java-format crashes on any JDK 21 or newer
+  (`JCImport.getQualifiedIdentifier()`), and the plugin runs in the compile phase, so a plain
+  `mvn package` fails before it compiles anything. Formatting still follows AOSP style by hand.
+
+The result is a runnable shaded jar at `target/p2-0.3.2.jar`.
+
 ## Background
 Due to restrictions in Firebase Cloud Messaging (and most other push services), only the developer can create push notifications for their apps. For this reason a user’s server wouldn’t be able to wake up a user’s device directly but has to proxy that wake up signal through the infrastructure of the app developer.
 
